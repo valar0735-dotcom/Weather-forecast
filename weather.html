@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Weather Dashboard</title>
+
+    <style>
+        body {
+            font-family: Arial;
+            text-align: center;
+            background: #e3f2fd;
+            padding: 40px;
+        }
+
+        .box {
+            background: white;
+            padding: 25px;
+            width: 500px;
+            margin: auto;
+            border-radius: 15px;
+            box-shadow: 0 5px 20px #9bbbd5;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        input, button {
+            padding: 10px;
+            margin: 8px;
+            border-radius: 6px;
+        }
+
+        input {
+            border: 1px solid #b0c4de;
+        }
+
+        button {
+            background: #173b63;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #286090;
+        }
+
+        #result {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 8px;
+            margin-top: 15px;
+            color: #173b63;
+        }
+
+        #result h3 {
+            background: #eaf4fc;
+            padding: 10px;
+            border-radius: 8px;
+            margin: 0;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h2>Weather Dashboard</h2>
+
+    <div class="box">
+
+        <input type="text" id="city"
+        placeholder="Enter City Name">
+
+        <button onclick="getWeather()">Search</button>
+
+        <div id="result"></div>
+
+    </div>
+
+    <script>
+
+    async function getWeather() {
+
+        const city = document.getElementById("city").value;
+        const result = document.getElementById("result");
+
+        result.innerHTML = "Loading...";
+
+        try {
+
+            const response = await fetch(
+            `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1`
+            );
+
+            const data = await response.json();
+
+            if (!data.results) {
+                result.innerHTML = "City not found";
+                return;
+            }
+
+            const latitude = data.results[0].latitude;
+            const longitude = data.results[0].longitude;
+            const location = data.results[0].name;
+
+            const weatherResponse = await fetch(
+            `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,relative_humidity_2m&daily=temperature_2m_max,temperature_2m_min&forecast_days=5&timezone=auto`
+            );
+
+            const weatherData = await weatherResponse.json();
+
+            let forecast = "";
+
+            for (let i = 0; i < 5; i++) {
+                forecast += `
+                    <h3>
+                    ${weatherData.daily.time[i]}<br>
+                    Max: ${weatherData.daily.temperature_2m_max[i]} °C<br>
+                    Min: ${weatherData.daily.temperature_2m_min[i]} °C
+                    </h3>
+                `;
+            }
+
+            result.innerHTML = `
+                <h3>Location: ${location}</h3>
+                <h3>Temperature: ${weatherData.current.temperature_2m} °C</h3>
+                <h3>Humidity: ${weatherData.current.relative_humidity_2m}%</h3>
+
+                <h3>5 Days Forecast</h3>
+                ${forecast}
+            `;
+
+        }
+        catch(error) {
+
+            result.innerHTML = "Error loading weather data";
+
+        }
+
+    }
+
+    </script>
+
+</body>
+</html>
